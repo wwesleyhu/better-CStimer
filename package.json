@@ -1,0 +1,12 @@
+{
+  "name": "better-cstimer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A quiet 3x3 timer with stats and a PLL/OLL trainer.",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

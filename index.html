@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better csTimer</title>
+<meta name="description" content="A quiet 3x3 timer with stats and a PLL/OLL trainer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f7394'/%3E%3Cpath d='M16 8v8l5 4' fill='none' stroke='%23faf9f5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>
+// Runs before the first paint so the page never flashes the wrong theme.
+{
+  let theme;
+  try { theme = JSON.parse(localStorage['better-cstimer']).theme; } catch {}
+  document.documentElement.dataset.theme = theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+</script>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/algs.js">
+<link rel="modulepreload" href="js/cube.js">
+<link rel="modulepreload" href="js/draw.js">
+<link rel="modulepreload" href="js/forecast.js">
+<link rel="modulepreload" href="js/menus.js">
+<link rel="modulepreload" href="js/scramble.js">
+<link rel="modulepreload" href="js/stats.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/timer.js">
+<link rel="modulepreload" href="js/trainer.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/views.js">
+<link rel="modulepreload" href="vendor/min2phase.js">
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-mode="timer" data-kind="drill" data-phase="idle">
+<noscript>Better csTimer needs JavaScript.</noscript>
+
+<header class="chrome">
+  <div>
+    <button class="icon" id="left-toggle" aria-label="Left sidebar" title="Left sidebar" aria-controls="left"><svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="12" rx="2.5"/><path d="M7 3v12"/></svg></button>
+    <button class="not-trainer" id="session-button" aria-haspopup="dialog" aria-expanded="false"><span id="session-name"></span><svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg></button>
+    <div class="segments only-trainer" id="kinds" role="group" aria-label="Trainer type">
+      <button data-kind="drill">Drill</button><button data-kind="recognition">Recognition</button>
+    </div>
+  </div>
+  <div class="segments" id="modes" role="group" aria-label="View">
+    <button data-mode="timer" title="Shift+T">Timer</button><button data-mode="trainer" title="Shift+T">Trainer</button><button data-mode="stats" title="S">Stats</button>
+  </div>
+  <div>
+    <button class="icon" id="settings-button" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18"><path d="M2 5h6m4 0h4M2 13h2m4 0h8"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="13" r="2"/></svg></button>
+    <button class="icon" id="theme-button" aria-label="Light or dark theme" title="Light or dark theme (T)"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6"/><path d="M9 3a6 6 0 0 1 0 12z" class="solid"/></svg></button>
+    <button class="icon" id="right-toggle" aria-label="Right sidebar" title="Right sidebar" aria-controls="right"><svg viewBox="0 0 18 18"><rect x="2" y="3" width="14" height="12" rx="2.5"/><path d="M11 3v12"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <aside id="left" class="chrome" aria-label="Solves and cases">
+    <section class="only-timer">
+      <h2>Solves</h2>
+      <ol id="solves"></ol>
+      <p id="no-solves" class="muted">Hold Space, then release to start.</p>
+    </section>
+    <section class="only-trainer">
+      <div class="segments" id="sets" role="group" aria-label="Case set"><button data-set="pll">PLL</button><button data-set="oll">OLL</button></div>
+      <div id="picker"></div>
+    </section>
+  </aside>
+
+  <section id="stage" aria-label="Timer">
+    <div id="top" class="chrome not-recognition">
+      <p id="scramble">&nbsp;</p>
+      <p id="retry-note" hidden>Retrying a past scramble. <button class="link" id="end-retry">Go back</button></p>
+      <p id="setup-note" class="muted only-trainer">Hold your cross color on the bottom.</p>
+    </div>
+    <div id="middle" class="not-recognition">
+      <div id="time" role="timer">0.00</div>
+      <input id="typed" type="text" aria-label="Type a time" placeholder="12.34" autocomplete="off" spellcheck="false" hidden>
+      <p id="badge" class="chrome">&nbsp;</p>
+    </div>
+    <div id="recognition" class="only-recognition"></div>
+    <div id="bottom" class="chrome not-recognition">
+      <p id="averages" class="only-timer"></p>
+      <p id="last-five" class="only-trainer"></p>
+      <div id="actions" class="controls">
+        <button data-penalty="0" class="only-timer">OK</button>
+        <button data-penalty="2000" class="only-timer">+2</button>
+        <button data-penalty="-1" class="only-timer">DNF</button>
+        <button id="retry-last" class="only-timer">Retry</button>
+        <button id="delete-last">Delete</button>
+      </div>
+    </div>
+    <p id="note" class="chrome" role="status" hidden></p>
+  </section>
+
+  <aside id="right" class="chrome" aria-label="Stats and scramble">
+    <div id="stats" class="not-trainer scroll" tabindex="-1">
+      <section id="summary-box">
+        <h2>Stats</h2>
+        <table id="bests"><thead><tr><th></th><th>Current</th><th>Best</th></tr></thead><tbody></tbody></table>
+        <dl id="summary"></dl>
+      </section>
+      <section id="target-box">
+        <h2>Target</h2>
+        <label class="goal">ao100 under <input id="target" type="text" autocomplete="off"></label><button class="link" id="target-auto"></button>
+        <div id="progress" hidden><i></i></div>
+        <div id="estimate"></div>
+      </section>
+      <section id="predictions-box">
+        <h2>Predictions</h2>
+        <dl id="next"></dl>
+        <label class="goal">Chance of sub- <input id="subx" type="text" autocomplete="off"> <b id="chance"></b></label>
+        <dl id="next-pb"></dl>
+      </section>
+      <section id="trend-box">
+        <h2>Trend</h2>
+        <p class="legend"><i class="key dot"></i>single <i class="key ao12"></i>ao12 <i class="key ao100"></i>ao100</p>
+        <div id="trend" class="graph"></div>
+      </section>
+      <section id="distribution-box">
+        <h2>Distribution</h2>
+        <div id="distribution" class="graph"></div>
+      </section>
+      <section id="milestones-box">
+        <h2>Milestones</h2>
+        <table id="milestones"><tbody></tbody></table>
+      </section>
+      <section id="pb-box">
+        <h2>PB history</h2>
+        <table id="pbs"><tbody></tbody></table>
+      </section>
+    </div>
+    <div id="preview" class="only-timer">
+      <h2>Scramble</h2>
+      <div id="net"></div>
+    </div>
+    <div id="case-stats" class="only-trainer scroll"></div>
+    <div id="case-view" class="only-trainer"></div>
+  </aside>
+</main>
+
+<div id="menu" role="dialog" hidden></div>
+<div id="tip" hidden></div>
+</body>
+</html>
