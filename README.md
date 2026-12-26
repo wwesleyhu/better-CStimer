@@ -62,6 +62,8 @@ Both were tested on 27,779 WCA solves by 22 people, each predicted only from ear
 
 `serve.js` is only for local work.
 
+The deployed site counts visits with Vercel Web Analytics, which uses no cookies and has to be enabled in the Vercel dashboard. Locally its script is a harmless 404.
+
 ## Vendored code
 
 `vendor/min2phase.js` is [min2phase.js](https://www.npmjs.com/package/min2phase.js) 0.0.4 by Chen Shuang, used under its MIT license (`vendor/LICENSE-min2phase.txt`). It was minified with `terser --compress --mangle`, then given a license comment and an `export default min2phase` line.
