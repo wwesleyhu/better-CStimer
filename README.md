@@ -23,6 +23,12 @@ Any static server works. Opening `index.html` from disk doesn't, because browser
 
 None of these act while the timer runs: every key stops it.
 
+## Touch
+
+Works on phones and tablets. Hold the area around the time, then let go to start. Touch anywhere to stop. To back out of a start, slide your finger away before letting go. Preview and Type a time are under the scramble.
+
+The screen stays awake while timing.
+
 ## Recognition
 
 After an answer the right choice turns green with a tick, and a wrong pick turns red with a cross. The next case follows after half a second, or 1.4 seconds after a miss so there's time to read it. Keys are ignored during that pause, and it isn't counted in your response time.

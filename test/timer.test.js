@@ -172,6 +172,33 @@ test('inspection: tap, then hold and release, with the penalty saved', () => {
   }
 });
 
+test('a finger takes the same steps as Space', () => {
+  const { timer, log } = setup({ inspection: true });
+  timer.press(0);
+  timer.release(80);
+  assert.equal(timer.state, 'inspecting');
+  timer.press(1000);
+  mock.timers.tick(300);
+  timer.press(1350); // a second finger
+  assert.equal(timer.state, 'ready');
+  timer.release(1400);
+  assert.equal(timer.state, 'running');
+  timer.press(6400);
+  timer.release(6500);
+  assert.equal(timer.state, 'idle');
+  assert.deepEqual(log.solves, [{ ms: 5000, penalty: 0 }]);
+});
+
+test('letting go after sliding away does not start', () => {
+  const { timer, log } = setup();
+  timer.press(0);
+  mock.timers.tick(300);
+  timer.cancel();
+  timer.release(500);
+  assert.equal(timer.state, 'idle');
+  assert.deepEqual([log.solves.length, log.cancels], [0, 1]);
+});
+
 const ctx = { idle: true, inField: false, onControl: false, mode: 'timer', recognition: false };
 
 test('T and Shift+T act only when idle', () => {

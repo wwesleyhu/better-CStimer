@@ -10,7 +10,7 @@ import { SessionStats, formatSolve, formatTime, parseGoal, parseTime, result } f
 import * as store from './store.js';
 import { Timer, inspectionPenalty, shortcut } from './timer.js';
 import { Trainer } from './trainer.js';
-import { $, askTwice, closeMenu, menuOpen, note } from './ui.js';
+import { $, askTwice, byTouch, closeMenu, menuOpen, note, openMenu, svgBox } from './ui.js';
 import { SolveList, StatsPanel } from './views.js';
 
 const { body, documentElement: root } = document;
@@ -114,7 +114,7 @@ function showLast() {
   const solve = app.solves.at(-1);
   $('actions').hidden = !solve;
   if (!solve) {
-    showTime('0.00');
+    showTime('0.00', { badge: byTouch() ? 'Hold here, then let go to start' : '' });
     return;
   }
   const { pbs } = app.stats;
@@ -133,6 +133,7 @@ function onPhase(phase) {
   const wasBusy = body.dataset.phase !== 'idle';
   body.dataset.phase = phase;
   cancelAnimationFrame(frame);
+  keepAwake(phase !== 'idle');
   if (phase === 'arming' || phase === 'inspecting') {
     closeMenu();
     delete body.dataset.back;
@@ -186,6 +187,18 @@ function beep(times) {
     tone.connect(volume).connect(audio.destination);
     tone.start(at);
     tone.stop(at + 0.12);
+  }
+}
+
+let awake = null; // a promise for the lock while it's held or on its way
+
+/** Phones dim after about 30 seconds without a touch, which is shorter than many solves. */
+function keepAwake(on) {
+  if (on) {
+    awake ??= navigator.wakeLock?.request('screen').catch(() => { awake = null; });
+  } else {
+    awake?.then((lock) => lock?.release());
+    awake = null;
   }
 }
 
@@ -244,7 +257,8 @@ function showStats() {
     span.append(`ao${n} `, Object.assign(document.createElement('b'), { textContent: formatTime(app.stats.ao(n).current) }));
     return span;
   };
-  $('averages').replaceChildren(average(5), average(12));
+  // An empty session on a phone shows how to start instead.
+  $('averages').replaceChildren(...(app.solves.length || !byTouch() ? [average(5), average(12)] : []));
   panel.render(app.stats, app.session);
 }
 
@@ -276,6 +290,7 @@ function removeSolve(solve) {
 }
 
 function retrySolve(solve) {
+  closePanels();
   queue.retry(solve.scramble);
   showScramble();
   showNet();
@@ -289,13 +304,12 @@ function showScramble() {
   $('retry-note').hidden = !queue.isRetry;
 }
 
-function showNet() {
-  let picture = '';
+function net() {
   // Imported solves can hold scrambles for other puzzles or in other notations.
-  try { picture = cubeNet(apply(SOLVED, queue.current)); } catch { /* no preview */ }
-  $('net').innerHTML = picture;
-  if (!picture) $('net').textContent = 'No preview for this scramble.';
+  try { return cubeNet(apply(SOLVED, queue.current)); } catch { return 'No preview for this scramble.'; }
 }
+
+function showNet() { $('net').innerHTML = net(); }
 
 /* ---------- sessions ---------- */
 
@@ -402,33 +416,43 @@ function openTyped() {
   typed.removeAttribute('aria-invalid');
   $('time').hidden = true;
   typed.hidden = false;
+  body.dataset.typing = '';
   typed.focus();
 }
 
 function closeTyped() {
   if (typed.hidden) return;
   typed.hidden = true; // before showing the time, since hiding a focused field blurs it
+  delete body.dataset.typing;
   $('time').hidden = false;
   typed.blur(); // Safari lets go late, and the hidden field would take the next Space
 }
 
-typed.onkeydown = (e) => {
-  if (e.key !== 'Enter' || e.repeat) return;
-  e.stopPropagation();
+function saveTyped() {
   const time = parseTime(typed.value);
   if (time) addSolve({ ...time, typed: true });
   if (time || !typed.value.trim()) closeTyped();
   else typed.setAttribute('aria-invalid', 'true');
   if (time) settleSoon();
+}
+
+typed.onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.repeat) return;
+  e.stopPropagation();
+  saveTyped();
 };
 typed.oninput = () => typed.removeAttribute('aria-invalid');
-typed.onblur = closeTyped;
+// Phone keyboards have a Done key that only hides them, so there Save and Cancel decide.
+typed.onblur = () => { if (!byTouch()) closeTyped(); };
+$('type-save').onclick = saveTyped;
+$('type-cancel').onclick = closeTyped;
 
 /* ---------- modes, theme, sidebars ---------- */
 
 function setMode(mode) {
   closeMenu();
   closeTyped();
+  closePanels();
   settings.mode = mode;
   showView(mode);
   app.applySettings();
@@ -459,6 +483,7 @@ const statsOpen = () => panel.large;
 function openStats() {
   closeMenu();
   closeTyped();
+  closePanels();
   trainer.pause();
   showView('stats');
   $('stats').focus(); // so Space and the arrow keys scroll
@@ -489,13 +514,23 @@ function toggleTheme() {
   saveSettings();
   applyTheme();
 }
+app.toggleTheme = toggleTheme;
 
 // Wide windows remember each sidebar. Narrow ones start hidden and forget.
 const SIDES = {
-  left: { fits: matchMedia('(min-width: 1100px)'), open: false },
-  right: { fits: matchMedia('(min-width: 800px)'), open: false },
+  left: { fits: matchMedia('(min-width: 1100px) and (min-height: 501px)'), open: false },
+  right: { fits: matchMedia('(min-width: 800px) and (min-height: 501px)'), open: false },
 };
-const roomForBoth = matchMedia('(min-width: 1000px)');
+const roomForBoth = matchMedia('(min-width: 1000px) and (min-height: 501px)');
+// A phone, upright or on its side. Sidebars cover the timer there. style.css uses the same sizes.
+const phone = matchMedia('(max-width: 640px), (max-height: 500px)');
+
+/** On a phone, goes back to what the sidebar was covering. */
+function closePanels() {
+  if (!phone.matches) return;
+  SIDES.left.open = SIDES.right.open = false;
+  applySidebars();
+}
 
 const wanted = (side) => (SIDES[side].fits.matches ? settings[side] : SIDES[side].open);
 
@@ -520,7 +555,9 @@ for (const [side, state] of Object.entries(SIDES)) {
     want(side, show);
     if (show && side === 'right' && !roomForBoth.matches) want('left', false);
     saveSettings();
+    closeMenu();
     applySidebars();
+    if (settings.mode === 'trainer' && phone.matches) trainer.render(); // drops an alg left half edited
   };
 }
 roomForBoth.onchange = applySidebars;
@@ -536,10 +573,13 @@ systemDark.onchange = applyTheme;
 const from = (e, selector) => e.target instanceof Element && e.target.matches(selector);
 const inField = (e) => from(e, 'input, select, textarea');
 
+const recognising = () => settings.mode === 'trainer' && settings.kind === 'recognition';
+const canTime = () => queue !== null && !recognising() && (settings.mode === 'timer' || trainer.ready);
+
 function onKeydown(e) {
   if (e.isComposing) return;
   const reading = statsOpen(); // no timer on screen, so Space only scrolls
-  const recognition = !reading && settings.mode === 'trainer' && settings.kind === 'recognition';
+  const recognition = !reading && recognising();
   const space = e.code === 'Space' || e.key === ' ';
   const command = e.metaKey || e.ctrlKey || e.altKey;
 
@@ -551,8 +591,7 @@ function onKeydown(e) {
       trainer.begin();
       return;
     }
-    const canStart = queue !== null && !reading && !recognition && (settings.mode === 'timer' || trainer.ready);
-    if ((canStart || !timer.idle) && timer.keydown(e)) {
+    if (((!reading && canTime()) || !timer.idle) && timer.keydown(e)) {
       e.preventDefault();
       return;
     }
@@ -598,6 +637,69 @@ addEventListener('blur', () => {
   timer.blur();
   trainer.pause();
 });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) trainer.pause();
+  else if (!timer.idle) { awake = null; keepAwake(true); } // hiding the page let go of it
+});
+
+/* ---------- touch ---------- */
+
+// The stage is one big Space bar. While timing, so is the whole screen.
+const SLIDE = 80; // px a finger slides to back out of a start
+let finger = null; // { id, x, y } of the touch holding the timer
+let dismissing = false; // this touch closed a menu, and does nothing else
+
+addEventListener('pointerdown', () => { dismissing = menuOpen(); }, true);
+addEventListener('click', (e) => {
+  const dismissed = dismissing;
+  dismissing = false;
+  if (!dismissed || !byTouch() || !e.target.closest('#left, #stage')) return;
+  e.stopPropagation();
+  closeMenu();
+}, true);
+
+document.addEventListener('touchstart', (e) => {
+  const [touch] = e.changedTouches;
+  if (timer.idle) {
+    if (dismissing || e.touches.length > 1 || statsOpen() || !typed.hidden) return;
+    if (!e.target.closest('#stage') || e.target.closest('button, #scramble, #note')) return;
+    if (!recognising() && !canTime()) return;
+  }
+  // Without this the lifted finger would click whatever comes back under it.
+  e.preventDefault();
+  if (timer.idle && recognising()) {
+    trainer.begin();
+    return;
+  }
+  if (timer.state !== 'arming' && timer.state !== 'ready') finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+  timer.press(e.timeStamp);
+}, { passive: false });
+
+const held = (e) => finger && [...e.changedTouches].find((t) => t.identifier === finger.id);
+
+document.addEventListener('touchmove', (e) => {
+  const touch = held(e);
+  if (!touch || (timer.state !== 'arming' && timer.state !== 'ready')) return;
+  if (Math.hypot(touch.clientX - finger.x, touch.clientY - finger.y) > SLIDE) timer.cancel();
+}, { passive: true });
+
+document.addEventListener('touchend', (e) => {
+  if (!held(e)) return;
+  finger = null;
+  timer.release(e.timeStamp);
+  if (timer.idle) return;
+  // Browsers only allow these two once a finger lifts.
+  keepAwake(true);
+  if (settings.beep && timer.inspection) (audio ??= new AudioContext()).resume();
+});
+
+document.addEventListener('touchcancel', (e) => {
+  if (!held(e)) return;
+  finger = null;
+  timer.blur();
+});
+
+/* ---------- buttons ---------- */
 
 // A clicked button would keep focus and take the next Enter, so let go of it.
 document.addEventListener('click', (e) => {
@@ -610,10 +712,16 @@ $('modes').onclick = (e) => {
   if (view === 'stats') openStats();
   else if (view) setMode(view);
 };
-$('kinds').onclick = (e) => { if (e.target.dataset.kind) setKind(e.target.dataset.kind); };
+$('kinds').onclick = (e) => {
+  if (!e.target.dataset.kind) return;
+  closePanels();
+  setKind(e.target.dataset.kind);
+};
 $('theme-button').onclick = toggleTheme;
 $('settings-button').onclick = () => openSettings(app);
 $('session-button').onclick = () => (menuOpen() ? closeMenu() : openSessions(app));
+$('type-open').onclick = () => { if (queue) openTyped(); };
+$('preview-open').onclick = (e) => { if (queue) openMenu(e.target, 'Scramble preview', svgBox('net', net())); };
 $('end-retry').onclick = () => { queue.endRetry(); showScramble(); showNet(); };
 $('retry-last').onclick = () => retrySolve(app.solves.at(-1));
 $('delete-last').onclick = (e) => askTwice(e.target, 'Delete?', () => {
@@ -625,6 +733,8 @@ for (const b of $('actions').querySelectorAll('[data-penalty]')) {
 }
 
 /* ---------- startup ---------- */
+
+if (byTouch()) $('no-solves').textContent = 'Your solves show up here.';
 
 applyTheme();
 applySidebars();

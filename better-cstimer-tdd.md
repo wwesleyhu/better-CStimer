@@ -4,9 +4,9 @@
 |---|---|
 | **Doc ID** | TDD-CT-2026-001 |
 | **Owner** | Wesley Hu |
-| **Status** | Draft v1.3 (`T` = theme, `Shift+T` = mode) |
+| **Status** | Draft v1.4 (adds touch and a phone layout) |
 | **Date** | 2026-12-24 |
-| **Ship plan** | Static website, desktop-first, designed for Mac |
+| **Ship plan** | Static website, desktop-first, designed for Mac, usable on phones |
 
 ---
 
@@ -49,11 +49,12 @@ If a feature can't fit these rules, it's out of scope.
 - Accept typed times as well as timed ones.
 - Import existing csTimer history.
 - Light and dark themes.
+- Work on a phone, by touch, with the same rules.
 
 ### Non-goals (v1)
 - Other puzzles or events
 - Accounts, cloud sync or online battles
-- Smart cubes, Stackmat or a phone layout
+- Smart cubes or Stackmat
 - F2L, COLL or ZBLL sets
 - Automatic weak-case selection
 - Stats combined across sessions
@@ -81,6 +82,23 @@ If a feature can't fit these rules, it's out of scope.
 - After a solve, `Shift+R` does nothing. A finished time is removed only with its delete button, which asks for a second click.
 - Single-key shortcuts are ignored while a text field has focus.
 - `Cmd` shortcuts work normally unless the timer is running.
+
+### Touch
+
+The area around the time acts as one large `Space` bar, except its buttons and the scramble. While timing, so does the whole screen.
+
+| Touch | When | Result |
+|---|---|---|
+| Hold, then let go | Idle | Arms, then starts (with inspection on, a tap starts inspection first) |
+| Touch anywhere | Solving | Stops and saves the time as the finger lands |
+| Slide 80 px while holding | Arming | Cancels, like `Shift+R` |
+| Tap | Recognition | Shows a question |
+
+- The touch that stops a solve never presses the button that comes back under it.
+- A solve can't be cancelled by touch once it's running, because any touch stops it. Delete it instead.
+- A tap that closes a menu does nothing else.
+- **Preview** and **Type a time** sit under the scramble, since there's no `Enter` key or right sidebar.
+- The screen is kept awake while timing. Phones dim after about 30 seconds, which is shorter than many solves.
 
 ---
 
@@ -312,6 +330,21 @@ The split is 50/50 here because the diagram and alg need more room than a scramb
 
 Toolbar buttons bring a hidden sidebar back at any width.
 
+### 8.4 Phones
+
+Up to 640 px wide or 500 px tall. **One thing at a time:** nothing sits beside the timer, and nothing is shrunk to fit.
+
+| Part | On a phone |
+|---|---|
+| Timer, Trainer, Stats | A bar at the bottom, within reach of a thumb. On its side, the phone keeps them in the toolbar |
+| Left sidebar | Covers the timer when opened |
+| Right sidebar | Not used in Timer mode, where Stats has its own tab. In the trainer it holds the case's stats |
+| Drill | The diagram and alg stay in view, under the timer or beside it when the phone is on its side |
+| Theme button | Moves into settings when the phone is upright |
+| Notes | Take their own line, so they never cover a button |
+
+On any touch screen, buttons are at least 40 px tall (34 px inside a switch), text fields are 16 px so Safari doesn't zoom in, and nothing depends on hovering.
+
 ---
 
 ## 9. Visual design
@@ -498,6 +531,7 @@ Run with `node --test` on the logic modules.
 
 | Area | What's checked |
 |---|---|
+| Touch | The same steps as `Space`; a second finger changes nothing; sliding away starts nothing |
 | Timer | Plain `R` stops; `Shift` alone doesn't; `Shift+R` saves nothing and keeps the scramble; releasing `Space` after a cancel doesn't start; `T` and `Shift+T` change theme and mode only when idle |
 | Inspection | Penalties just before and after 15 s and 17 s |
 | Scrambles | 1,000 scrambles applied in `cube.js` match the library's state |
@@ -508,7 +542,7 @@ Run with `node --test` on the logic modules.
 | Forecast | Recovers a known β; shows the right message for each row in §7.3 |
 | Import | A real csTimer export; importing twice adds nothing |
 
-**By hand:** Safari and Chrome on a Mac, speed with a 20,000-solve session, both themes, all three window widths, and case names compared with a published alg sheet. The tests prove the cases are complete, but not that each has the right name.
+**By hand:** Safari and Chrome on a Mac, speed with a 20,000-solve session, both themes, all three window widths, a real iPhone and Android phone both ways up, and case names compared with a published alg sheet. The tests prove the cases are complete, but not that each has the right name.
 
 ---
 

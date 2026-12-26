@@ -1,4 +1,4 @@
-// Timer state machine and keyboard routing. No DOM: main.js passes key events in
+// Timer state machine and keyboard routing. No DOM: main.js passes keys and touches in
 // and draws whatever state comes out, so all timing rules can be tested in Node.
 //
 // All times are event timestamps, which share a clock with performance.now().
@@ -29,7 +29,7 @@ export class Timer {
    * @param {object} on callbacks:
    *   change(state)                 every state change
    *   solve({ ms, penalty })        the timer stopped
-   *   cancel()                      Shift+R
+   *   cancel()                      Shift+R, or a finger slid away
    */
   constructor(on) {
     this.on = on;
@@ -65,23 +65,35 @@ export class Timer {
       return true;
     }
     if (!isSpace(e)) return false;
-    if (this.idle && this.inspection) {
-      this.inspectedAt = e.timeStamp;
-      this.#set('inspecting');
-    } else if (this.idle || this.state === 'inspecting') {
-      this.armedAt = e.timeStamp;
-      this.#set('arming');
-      this.armTimer = setTimeout(() => this.#set('ready'), this.holdMs);
-    }
+    this.press(e.timeStamp);
     return true;
   }
 
   keyup(e) {
-    if (!isSpace(e) || (this.state !== 'arming' && this.state !== 'ready')) return;
-    // The key's own timestamps decide, in case the ready callback ran late.
-    if (this.state === 'ready' || e.timeStamp - this.armedAt >= this.holdMs) {
-      this.penalty = this.inspectedAt === null ? 0 : inspectionPenalty(e.timeStamp - this.inspectedAt);
-      this.startedAt = e.timeStamp;
+    if (isSpace(e)) this.release(e.timeStamp);
+  }
+
+  /** Space or a finger went down. */
+  press(at) {
+    if (this.state === 'running') {
+      this.#stop(at);
+    } else if (this.idle && this.inspection) {
+      this.inspectedAt = at;
+      this.#set('inspecting');
+    } else if (this.idle || this.state === 'inspecting') {
+      this.armedAt = at;
+      this.#set('arming');
+      this.armTimer = setTimeout(() => this.#set('ready'), this.holdMs);
+    }
+  }
+
+  /** Space or the finger came up. */
+  release(at) {
+    if (this.state !== 'arming' && this.state !== 'ready') return;
+    // The event's own timestamps decide, in case the ready callback ran late.
+    if (this.state === 'ready' || at - this.armedAt >= this.holdMs) {
+      this.penalty = this.inspectedAt === null ? 0 : inspectionPenalty(at - this.inspectedAt);
+      this.startedAt = at;
       this.#set('running');
     } else {
       this.#disarm();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Better csTimer</title>
 <meta name="description" content="A quiet 3x3 timer with stats and a PLL/OLL trainer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f7394'/%3E%3Cpath d='M16 8v8l5 4' fill='none' stroke='%23faf9f5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -42,9 +42,11 @@
       <button data-kind="drill">Drill</button><button data-kind="recognition">Recognition</button>
     </div>
   </div>
-  <div class="segments" id="modes" role="group" aria-label="View">
-    <button data-mode="timer" title="Shift+T">Timer</button><button data-mode="trainer" title="Shift+T">Trainer</button><button data-mode="stats" title="S">Stats</button>
-  </div>
+  <nav>
+    <div class="segments" id="modes" role="group" aria-label="View">
+      <button data-mode="timer" title="Shift+T">Timer</button><button data-mode="trainer" title="Shift+T">Trainer</button><button data-mode="stats" title="S">Stats</button>
+    </div>
+  </nav>
   <div>
     <button class="icon" id="settings-button" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 18 18"><path d="M2 5h6m4 0h4M2 13h2m4 0h8"/><circle cx="10" cy="5" r="2"/><circle cx="6" cy="13" r="2"/></svg></button>
     <button class="icon" id="theme-button" aria-label="Light or dark theme" title="Light or dark theme (T)"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6"/><path d="M9 3a6 6 0 0 1 0 12z" class="solid"/></svg></button>
@@ -70,10 +72,12 @@
       <p id="scramble">&nbsp;</p>
       <p id="retry-note" hidden>Retrying a past scramble. <button class="link" id="end-retry">Go back</button></p>
       <p id="setup-note" class="muted only-trainer">Hold your cross color on the bottom.</p>
+      <p id="tools"><button class="link" id="preview-open" aria-haspopup="dialog" aria-expanded="false">Preview</button><button class="link" id="type-open">Type a time</button></p>
     </div>
     <div id="middle" class="not-recognition">
       <div id="time" role="timer">0.00</div>
-      <input id="typed" type="text" aria-label="Type a time" placeholder="12.34" autocomplete="off" spellcheck="false" hidden>
+      <input id="typed" type="text" aria-label="Type a time" placeholder="12.34" autocomplete="off" spellcheck="false" inputmode="decimal" hidden>
+      <div id="type-actions" class="controls"><button id="type-save">Save</button><button id="type-cancel">Cancel</button></div>
       <p id="badge" class="chrome">&nbsp;</p>
     </div>
     <div id="recognition" class="only-recognition"></div>
@@ -100,14 +104,14 @@
       </section>
       <section id="target-box">
         <h2>Target</h2>
-        <label class="goal">ao100 under <input id="target" type="text" autocomplete="off"></label><button class="link" id="target-auto"></button>
+        <label class="goal">ao100 under <input id="target" type="text" inputmode="decimal" autocomplete="off"></label><button class="link" id="target-auto"></button>
         <div id="progress" hidden><i></i></div>
         <div id="estimate"></div>
       </section>
       <section id="predictions-box">
         <h2>Predictions</h2>
         <dl id="next"></dl>
-        <label class="goal">Chance of sub- <input id="subx" type="text" autocomplete="off"> <b id="chance"></b></label>
+        <label class="goal">Chance of sub- <input id="subx" type="text" inputmode="decimal" autocomplete="off"> <b id="chance"></b></label>
         <dl id="next-pb"></dl>
       </section>
       <section id="trend-box">

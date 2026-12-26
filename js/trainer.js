@@ -6,7 +6,7 @@ import { caseDiagram } from './draw.js';
 import { setupScramble } from './scramble.js';
 import { average, formatTime } from './stats.js';
 import * as store from './store.js';
-import { $, el, svgBox } from './ui.js';
+import { $, byTouch, el, svgBox } from './ui.js';
 
 /* ---------- rules, free of the DOM ---------- */
 
@@ -150,7 +150,7 @@ export class Trainer {
 
   /* ---------- recognition ---------- */
 
-  /** Space: shows a question, if one isn't up already. */
+  /** Space or a tap: shows a question, if one isn't up already. */
   begin() {
     if (this.question || !this.pool.length) return;
     this.#ask();
@@ -206,7 +206,7 @@ export class Trainer {
         })),
       );
     } else {
-      parts.push(el('div', { class: 'prompt' }, this.pool.length ? 'Press Space to start' : 'Choose at least one case.'));
+      parts.push(el('div', { class: 'prompt' }, !this.pool.length ? 'Choose at least one case.' : byTouch() ? 'Tap to start' : 'Press Space to start'));
     }
     const line = el('p', { class: 'answer', role: 'status' });
     if (answered) {

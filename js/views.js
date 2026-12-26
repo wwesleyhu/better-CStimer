@@ -119,6 +119,13 @@ export class StatsPanel {
     this.trend.addEventListener('pointerleave', (e) => this.#hoverTrend(e, true));
     $('distribution').addEventListener('pointermove', (e) => this.#hoverBar(e));
     $('distribution').addEventListener('pointerleave', (e) => tip(e));
+    // A finger shows values as soon as it lands, and can slide along to others.
+    for (const [id, show] of [['trend', (e) => this.#hoverTrend(e)], ['distribution', (e) => this.#hoverBar(e)]]) {
+      $(id).addEventListener('pointerdown', (e) => {
+        if (e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
+        show(e);
+      });
+    }
   }
 
   render(stats, session) {
@@ -209,7 +216,8 @@ export class StatsPanel {
     // Shown first, so a large graph can be drawn at the size it will have.
     $('trend-box').hidden = $('distribution-box').hidden = stats.finished < 2;
     const width = (box) => (large && box.clientWidth) || 288;
-    this.size = [width(this.trend), large ? 320 : 152];
+    const plot = width(this.trend);
+    this.size = [plot, !large ? 152 : plot < 600 ? 240 : 320];
     this.trend.innerHTML = trendGraph(stats, ...this.size) ?? '';
     this.hist = histogram(stats.times, large ? 20 : 14);
     $('distribution').innerHTML = this.hist

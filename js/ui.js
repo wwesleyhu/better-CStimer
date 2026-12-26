@@ -14,6 +14,9 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** True on phones and tablets, where hints should talk about touch. */
+export const byTouch = () => matchMedia('(pointer: coarse)').matches;
+
 /** For markup from draw.js, which holds no user text. */
 export const svgBox = (cls, markup) => el('div', { class: cls, innerHTML: markup });
 
@@ -63,7 +66,8 @@ function placeMenu() {
   const menu = $('menu');
   const at = anchor.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: h } = menu;
-  const beside = anchor.closest('#left') !== null; // solve rows open to the right
+  // Solve rows open to the right, if there's room.
+  const beside = anchor.closest('#left') !== null && at.right + w + 16 <= innerWidth;
   const x = beside ? at.right + 8 : at.left + w > innerWidth - 8 ? at.right - w : at.left;
   const y = beside ? at.top : at.bottom + 6;
   menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
@@ -73,7 +77,13 @@ function placeMenu() {
 document.addEventListener('pointerdown', (e) => {
   if (menuOpen() && !$('menu').contains(e.target) && !anchor.contains(e.target)) closeMenu();
 });
-addEventListener('resize', closeMenu);
+// An on-screen keyboard can change the height alone. That mustn't close the field being typed in.
+let lastWidth = globalThis.innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth !== lastWidth) closeMenu();
+  else if (menuOpen()) placeMenu();
+  lastWidth = innerWidth;
+});
 
 /* ---------- two-click buttons ---------- */
 
@@ -126,7 +136,7 @@ export function tip(e, title, rows) {
   box.replaceChildren(el('div', { class: 'muted' }, title), ...rows.map(([value, label, key]) => (
     el('div', {}, key ? el('i', { class: `key ${key}` }) : '', el('b', {}, value), ` ${label}`))));
   const x = Math.min(e.clientX + 12, innerWidth - box.offsetWidth - 8);
-  const y = e.clientY - box.offsetHeight - 10;
+  const y = e.clientY - box.offsetHeight - (e.pointerType === 'touch' ? 32 : 10); // clear of the finger
   box.style.left = `${x}px`;
   box.style.top = `${y < 8 ? e.clientY + 16 : y}px`;
 }

@@ -69,7 +69,7 @@ export function openSolve(button, solve, number, on) {
 
 /* ---------- settings ---------- */
 
-/** @param app { settings, applySettings(), reload(sessionId), exported() } */
+/** @param app { settings, applySettings(), toggleTheme(), reload(sessionId), exported() } */
 export function openSettings(app) {
   const { settings } = app;
   const check = (key, label) => el('label', { class: 'row' }, label, el('input', {
@@ -79,6 +79,10 @@ export function openSettings(app) {
   file.onchange = () => { if (file.files[0]) importFile(file.files[0], app); };
   openMenu($('settings-button'), 'Settings',
     el('h2', {}, 'Settings'),
+    // Phones have no room for the toolbar's theme button.
+    el('label', { class: 'row only-phone' }, 'Dark theme', el('input', {
+      type: 'checkbox', checked: document.documentElement.dataset.theme === 'dark', onchange: app.toggleTheme,
+    })),
     check('inspection', '15-second inspection'),
     check('beep', 'Beep at 8 and 12 seconds'),
     el('label', { class: 'row' }, 'Hold time', el('select', {

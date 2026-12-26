@@ -33,8 +33,9 @@
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
 body {
-  display: flex; flex-direction: column; overflow: hidden;
+  height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
   background: var(--bg); color: var(--text);
   font: 13px/1.5 var(--font-ui); cursor: default;
   -webkit-font-smoothing: antialiased;
@@ -88,7 +89,6 @@ header {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
 }
 header > div { display: flex; align-items: center; gap: 6px; min-width: 0; }
-header > div.segments { display: inline-flex; gap: 0; }
 header > div:last-child { justify-content: flex-end; }
 body:not([data-mode="trainer"]) #session-button { display: flex; align-items: center; gap: 6px; min-width: 0; border-color: transparent; }
 #session-button svg { width: 10px; height: 10px; flex: none; }
@@ -128,6 +128,7 @@ body:not([data-mode="trainer"]) #left > .only-trainer, body:not([data-mode="time
 #typed { height: auto; width: 100%; max-width: 6em; padding: 0; border: 0; border-bottom: 1px solid var(--faint); border-radius: 0; text-align: center; background: none; outline: none; }
 #typed::placeholder { color: var(--faint); }
 #typed[aria-invalid="true"] { border-color: var(--accent); }
+#tools, #type-actions { display: none; }
 #badge { min-height: 24px; font-size: 15px; line-height: 24px; color: var(--muted); }
 #badge b { color: var(--accent); }
 [data-phase="arming"] #time { color: var(--muted); }
@@ -149,6 +150,7 @@ body:not([data-mode="trainer"]) #left > .only-trainer, body:not([data-mode="time
 #preview { flex: 3; min-height: 0; padding: 8px 16px 16px; border-top: 1px solid var(--hairline); flex-direction: column; }
 [data-mode="timer"] #preview { display: flex; }
 #net { flex: 1; min-height: 0; display: grid; place-items: center; }
+#menu .net svg { display: block; width: 100%; max-width: 280px; margin: auto; }
 #net svg { width: 100%; height: 100%; max-width: 240px; position: static; }
 #stats section + section, #case-stats section + section { margin-top: 24px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -270,3 +272,146 @@ body[data-mode="stats"] #stage > :not(#note) { display: none; }
 #menu .scroll { max-height: 320px; }
 #menu .scramble { font: 13px/20px var(--font-mono); user-select: text; -webkit-user-select: text; }
 #tip { position: fixed; z-index: 6; padding: 6px 10px; background: var(--bg); border: 1px solid var(--faint); border-radius: 6px; pointer-events: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- touch ---------- */
+/* Any size of touch screen: larger targets, and nothing that waits for a hover. */
+@media (pointer: coarse) {
+  button { min-height: 40px; padding: 0 14px; }
+  .icon { width: 40px; padding: 0; }
+  .icon svg { width: 20px; height: 20px; }
+  .icon:hover { color: var(--muted); } /* a tap would leave it lit */
+  .link { min-height: 40px; padding: 0; margin: -8px 0; }
+  .segments button { min-height: 34px; }
+  input[type="text"], select { height: 40px; }
+  input[type="text"], textarea, select { font-size: 16px; } /* Safari zooms in on smaller ones */
+  input[type="checkbox"] { width: 20px; height: 20px; }
+  #stage { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #typed { font-size: clamp(72px, 12vw, 160px); height: auto; user-select: text; -webkit-user-select: text; }
+  .graph { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+
+  [data-mode="timer"] #tools { display: flex; justify-content: center; gap: 24px; margin-top: 8px; }
+  #preview-open { display: none; }
+  [data-typing] #type-actions { display: flex; justify-content: center; margin-top: 16px; }
+  [data-typing] :is(#badge, #tools, #bottom) { display: none; }
+
+  #solves li, #picker label { height: 44px; }
+  #solves li > .icon { display: none !important; } /* the row's own menu has both */
+  #solves .open { align-self: stretch; align-items: center; }
+  .goal { line-height: 48px; }
+  .goal input { width: 80px; }
+  #menu .row { min-height: 44px; }
+  #menu .row .link { margin: 0; }
+  #recognition .choices button { min-height: 56px; }
+  #recognition .choices small { display: none; }
+}
+
+/* ---------- phone ---------- */
+/* One thing at a time: a sidebar covers the timer instead of sitting beside it.
+   main.js uses the same sizes. */
+.only-phone { display: none !important; }
+@media (max-width: 640px), (max-height: 500px) {
+  body { font-size: 15px; }
+  h2 { font-size: 18px; line-height: 28px; }
+  body > header { padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); }
+  main { position: relative; }
+  #stage { padding: 16px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
+  [data-mode="timer"] #tools { display: flex; justify-content: center; gap: 24px; margin-top: 8px; }
+  #preview-open { display: inline-block; }
+  .icon[aria-expanded="true"] { color: var(--accent); }
+
+  /* Stats has its own tab, so only the trainer needs the right one */
+  [data-mode="stats"] #left-toggle { display: none; }
+  body:not([data-mode="trainer"]) #right-toggle { display: none; }
+  body:not([data-mode="stats"]) :is(#left, #right) { position: absolute; inset: 0; z-index: 1; width: auto; border: 0; }
+  #left > section { padding-left: env(safe-area-inset-left); }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+  .tiles button { padding: 10px 0 6px; font-size: 13px; }
+  .tiles svg { width: 56px; height: 56px; }
+  #solves .n { width: 48px; }
+  #solves small { font-size: 13px; }
+  th, td { height: 32px; }
+  dl { line-height: 32px; }
+
+  /* Opened, the trainer's right sidebar is one scrolling column */
+  [data-mode="trainer"][data-right] #right { overflow-y: auto; }
+  [data-mode="trainer"][data-right] :is(#case-stats, #case-view) { flex: none; overflow: visible; }
+  [data-mode="trainer"][data-right] #case-view { order: -1; border: 0; padding-top: 16px; }
+
+  /* Closed, a drill still needs its diagram and alg */
+  body[data-mode="trainer"][data-kind="drill"]:not([data-right]) #right { display: flex; position: static; z-index: auto; }
+  body[data-mode="trainer"]:not([data-right]) #case-stats { display: none; }
+  body[data-mode="trainer"]:not([data-right]) #case-view .controls { display: none; }
+
+  #menu { width: min(400px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 16px; }
+  #menu .scroll { max-height: 50dvh; }
+  #menu .scramble { font-size: 16px; line-height: 24px; }
+
+  /* A note takes its own line, so it never covers a button. Over a sidebar it floats. */
+  #note { position: static; margin: 8px auto 0; }
+  body:is([data-left], [data-right], [data-mode="stats"]) #note {
+    position: fixed; z-index: 4; bottom: 16px; left: 16px; right: 16px; max-width: none; margin: 0 auto;
+    padding: 8px 12px; background: var(--bg); border: 1px solid var(--faint); border-radius: 6px;
+  }
+
+  [data-mode="stats"] #stats { padding: 24px max(16px, env(safe-area-inset-right)) 40px max(16px, env(safe-area-inset-left)); gap: 40px; }
+  [data-mode="stats"] #stats h2 { margin-bottom: 4px; }
+}
+
+/* Upright: views move to the bottom, within reach of a thumb */
+@media (max-width: 500px), (max-width: 640px) and (min-height: 501px) {
+  .only-phone { display: flex !important; }
+  #theme-button { display: none; }
+  body { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  body > header { grid-template-columns: 1fr auto; }
+  body > header nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: calc(56px + env(safe-area-inset-bottom));
+    padding: 8px 16px; border-top: 1px solid var(--hairline);
+  }
+  #modes { display: flex; height: 40px; }
+  #modes button { flex: 1; min-height: 0; }
+  body:is([data-left], [data-right], [data-mode="stats"]) #note { bottom: calc(72px + env(safe-area-inset-bottom)); }
+
+  #time, #typed { font-size: clamp(64px, 20vw, 112px); }
+  [data-typing] #stage { grid-template-rows: auto auto 1fr; gap: 24px; } /* clear of the keyboard */
+  #actions { flex-wrap: wrap; justify-content: center; }
+
+  /* The drill's diagram beside its alg, as a strip under the timer */
+  body[data-mode="trainer"] main { flex-direction: column; }
+  body[data-mode="trainer"]:not([data-right]) #case-view {
+    flex: none; display: grid; grid-template: auto 1fr / 88px 1fr; gap: 0 16px; height: 128px; padding: 12px 16px; border: 0;
+    border-top: 1px solid var(--hairline);
+  }
+  body[data-mode="trainer"]:not([data-right]) #case-view > header { grid-area: 1 / 2; }
+  body[data-mode="trainer"]:not([data-right]) #case-view .diagram { grid-area: 1 / 1 / -1; min-height: 0; }
+  body[data-mode="trainer"]:not([data-right]) #case-view .diagram svg { min-height: 0; }
+}
+
+/* Small or old phones */
+@media (max-width: 500px) and (max-height: 600px) {
+  #time, #typed { font-size: 64px; }
+  #scramble { font-size: 18px; line-height: 26px; }
+  #stage { padding-top: 12px; padding-bottom: 12px; grid-template-rows: auto auto auto; align-content: space-between; }
+  #bottom { gap: 8px; }
+  [data-mode="trainer"] #badge { display: none; }
+  #recognition .diagram svg { width: 176px; height: 176px; }
+  #recognition .answer { margin-top: 12px; }
+}
+@media (max-width: 360px) { #case-view .alg { font-size: 14px; } }
+
+/* On its side: there's width to spare but no height */
+@media (min-width: 501px) and (max-height: 500px) {
+  body > header { height: 44px; }
+  #stage { padding-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  #time, #typed { font-size: min(12vw, 26vh); }
+  #scramble { font-size: 18px; line-height: 26px; }
+  #bottom { flex-direction: row; align-items: end; }
+  #averages, #last-five, #actions { line-height: 40px; }
+  body[data-mode="trainer"][data-kind="drill"]:not([data-right]) #right { width: 264px; border-left: 1px solid var(--hairline); }
+  body[data-mode="trainer"]:not([data-right]) #case-view { border: 0; }
+  #recognition:has(.choices) { display: grid; grid-template: auto auto / auto 1fr; gap: 12px 24px; align-items: center; max-width: 560px; }
+  [data-mode="trainer"][data-kind="drill"] #recognition, body:not([data-mode="trainer"]) #recognition { display: none; }
+  #recognition .diagram { grid-row: 1 / -1; }
+  #recognition .diagram svg { width: min(224px, 56vh); height: min(224px, 56vh); }
+  #recognition .choices { margin-top: 0; align-self: end; }
+  #recognition .answer { margin-top: 0; align-self: start; }
+}
